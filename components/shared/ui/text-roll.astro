@@ -8,13 +8,20 @@ interface Props {
 }
 
 const { text, class: className } = Astro.props;
+const joinsLetters = /\p{Script=Arabic}/u.test(text);
 ---
 
-<span class={cn('roll', className)} aria-hidden="true">
-  {chars(text).map((c, i) => (
-    <span class="roll-char" data-c={c} style={`--i:${i}`}>
-      {c}
+{joinsLetters ? (
+  <span class={className}>{text}</span>
+) : (
+  <>
+    <span class={cn('roll', className)} aria-hidden="true">
+      {chars(text).map((c, i) => (
+        <span class="roll-char" data-c={c} style={`--i:${i}`}>
+          {c}
+        </span>
+      ))}
     </span>
-  ))}
-</span>
-<span class="sr-only">{text}</span>
+    <span class="sr-only">{text}</span>
+  </>
+)}

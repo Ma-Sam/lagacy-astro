@@ -83,7 +83,7 @@ const organization = JSON.stringify({
           if (!root.classList.contains('is-loading') && !root.classList.contains('is-arriving')) return;
           root.classList.remove('is-loading', 'is-arriving');
           document
-            .querySelectorAll('.masthead[inert], [data-page][inert], .final-trace[inert]')
+            .querySelectorAll('[data-nav][inert], [data-page][inert], .final-trace[inert]')
             .forEach((element) => element.removeAttribute('inert'));
         }, 6200);
       })();
@@ -93,7 +93,7 @@ const organization = JSON.stringify({
     <a href="#main" class="skip-link" data-no-transition>
       {t.skip}
     </a>
-    {!missing && <Loader />}
+    {!missing && <Loader {lang} />}
     <Transition />
     <Navbar {lang} {page} />
     <Menu {lang} {page} />

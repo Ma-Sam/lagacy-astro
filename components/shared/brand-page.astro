@@ -1,5 +1,9 @@
 ---
 import { Image } from 'astro:assets';
+import AboutHero from '@/components/about/about-hero.astro';
+import CampaignReveal from '@/components/home/campaign-reveal.astro';
+import CampaignPan from '@/components/home/campaign-pan.astro';
+import EditorialStack from '@/components/home/editorial-stack.astro';
 import Hero from '@/components/home/hero.astro';
 import Manifesto from '@/components/home/manifesto.astro';
 import Stories from '@/components/home/stories.astro';
@@ -15,7 +19,7 @@ const archive = page === 'archive';
 const home = page === 'home';
 const about = page === 'about';
 const hasImages = chapters.some((chapter) => chapter.images.length);
-const houseImage = (about ? editorial.about : editorial.house) ?? editorial.hero;
+const houseImage = editorial.house ?? editorial.hero;
 const archiveImage = chapters[1].images[0] ?? chapters[0].images[1];
 ---
 
@@ -24,9 +28,12 @@ const archiveImage = chapters[1].images[0] ?? chapters[0].images[1];
     <>
       <Hero {lang} />
       <Manifesto {lang} />
+      <CampaignReveal {lang} />
+      <EditorialStack {lang} />
+      <CampaignPan {lang} />
     </>
   )}
-  {(home || campaign || archive) && (
+  {(campaign || archive) && (
     <>
       <section class:list={['feature-heading frame', { 'inner-heading': !home }]}>
         {home ? <h2 data-reveal>{t.headings.campaign}</h2> : <h1 data-reveal>{t.headings[page]}</h1>}
@@ -54,12 +61,13 @@ const archiveImage = chapters[1].images[0] ?? chapters[0].images[1];
       {hasImages && <Viewer {lang} />}
     </>
   )}
-  {(home || about) && (
+  {about && <AboutHero {lang} />}
+  {home && (
     <section class:list={['house frame', { 'house-page': about }]}>
       <div class="house-copy" data-reveal>
         <p class="eyebrow">{t.house}</p>
-        {about ? <h1>{t.headings.about}</h1> : <h2>{t.headings.about}</h2>}
-        {(about ? t.about : t.about.slice(1, 2)).map((line) => (
+        <h2>{t.headings.about}</h2>
+        {t.about.slice(1, 2).map((line) => (
           <p>{line}</p>
         ))}
         {home && (
@@ -76,7 +84,7 @@ const archiveImage = chapters[1].images[0] ?? chapters[0].images[1];
             alt={'LEGACY — ' + t.house}
             widths={[450, 768, 1200]}
             sizes="(max-width: 700px) 90vw, 54vw"
-            loading={about ? 'eager' : 'lazy'}
+            loading="lazy"
           />
         </figure>
       )}

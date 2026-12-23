@@ -1,0 +1,69 @@
+---
+import { Image } from 'astro:assets';
+import SignalLine from '@/components/shared/ui/signal-line.astro';
+import { chapters, copy, editorial } from '@/data/legacy';
+import type { Language } from '@/data/site';
+
+const { lang } = Astro.props as { lang: Language };
+const t = copy[lang];
+const steps = [
+  ...chapters.map((chapter) => ({
+    title: t.chapters[chapter.id],
+    tag: chapter.number,
+    body: '',
+    image: chapter.images[0],
+  })),
+  { title: t.house, tag: 'III', body: t.about[0], image: editorial.house },
+].filter((step) => step.image);
+---
+
+<section id="how" class="relative" aria-labelledby="how-title">
+  <div class="shell pt-12 pb-6">
+    <h2 id="how-title" class="max-w-[14ch] font-display text-title font-bold text-bone" data-split>
+      {t.headings.campaign}
+    </h2>
+  </div>
+  <div class="shell" data-stack>
+    {steps.map((step, i) => (
+      <div
+        class="relative py-3 md:flex md:h-[100dvh] md:items-start md:py-0"
+        style={`z-index:${i + 1}; --offset:${i * 3.75}rem`}
+        data-stack-card>
+        <article
+          class="relative w-full overflow-hidden border border-line bg-ink-2 [transform-style:preserve-3d] md:mt-[calc(6rem+var(--offset))] md:h-[min(40rem,calc(100dvh-9rem-var(--offset)))]"
+          data-stack-inner>
+          <header class="flex h-[3.75rem] items-center justify-between gap-4 border-b border-line px-5 md:px-8">
+            <p class="font-display text-lg font-bold text-bone">{step.title}</p>
+            <span class="font-mono text-label text-mute uppercase">{step.tag}</span>
+          </header>
+          <div class="grid h-[calc(100%-3.75rem)] grid-cols-1 md:grid-cols-12">
+            <div class="flex flex-col justify-between gap-8 p-6 md:col-span-5 md:p-10 lg:p-12">
+              <div>
+                <p class="font-display text-[clamp(3.5rem,6.5vw,6.5rem)] leading-[0.88] font-extrabold tracking-[-0.055em] text-signal">
+                  {step.title}
+                </p>
+
+                <p class="mt-4 max-w-[42ch] text-mute">{step.body}</p>
+              </div>
+            </div>
+            <div class="relative min-h-[22rem] overflow-hidden md:col-span-7 md:min-h-0" data-stack-visual>
+              {step.image && (
+                <Image
+                  src={step.image}
+                  alt=""
+                  class="absolute inset-0 size-full object-cover"
+                  widths={[480, 800, 1200]}
+                  sizes="(min-width: 768px) 55vw, 100vw"
+                  data-stack-image
+                />
+              )}
+              <div class="absolute inset-0 bg-gradient-to-r from-ink-2 via-ink-2/10 to-transparent" />
+              {i === 0 && <SignalLine class="absolute inset-x-0 bottom-5 h-24 md:h-36" spike={0.62} />}
+            </div>
+          </div>
+          <span class="pointer-events-none absolute inset-0 bg-ink opacity-0" data-stack-shade />
+        </article>
+      </div>
+    ))}
+  </div>
+</section>

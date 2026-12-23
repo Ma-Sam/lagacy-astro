@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './variables.css';
+@import './common.css';
 
 :root {
   color-scheme: dark;
@@ -885,4 +886,44 @@ body:has(dialog[open]) {
     mask-size: cover;
     pointer-events: none;
   }
+}
+
+[data-kairo-hero] {
+  --font-display: 'Helvetica Neue', Arial, sans-serif;
+  --font-body: 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'Courier New', monospace;
+}
+[lang='ar'] [data-kairo-hero] {
+  --font-display: Tahoma, Arial, sans-serif;
+  --font-body: Tahoma, Arial, sans-serif;
+  --font-mono: Tahoma, Arial, sans-serif;
+}
+[lang='ar'] [data-kairo-hero] h1 {
+  line-height: 1.18;
+}
+.js.is-loading [data-hero-line] > *,
+.js.is-arriving [data-hero-line] > * {
+  transform: translateY(110%);
+}
+
+.is-loading [data-kairo-loader] {
+  display: block;
+}
+@media (min-width: 1024px) {
+  html:not(.js) [data-kairo-pan] [data-pan-track] {
+    overflow-x: auto;
+  }
+}
+
+.js.is-loading [data-nav-item],
+.js.is-arriving [data-nav-item] {
+  opacity: 0;
+}
+.js [data-campaign-reveal-tile],
+.js [data-campaign-reveal-hero] {
+  opacity: 0;
+}
+[data-nav] .sound-toggle {
+  display: flex;
+  align-items: center;
 }

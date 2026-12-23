@@ -1,122 +1,212 @@
 import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { setFlow, type Flow } from '@/components/animation/init/number-flow';
 import { getLenis } from '@/components/animation/lenis-instance';
-import { audioLevel, sound } from '@/components/animation/audio';
+import { sound } from '@/components/animation/audio';
+import { $, $$ } from '@/utils/dom';
+
+const steps = [0, 7, 18, 26, 41, 53, 62, 78, 86, 94, 100];
+const STEP = 0.24;
 
 export default function playLoader(duration: number, done: () => void) {
   const root = document.documentElement;
-  const loader = document.querySelector<HTMLElement>('[data-loader]');
-  if (!loader) {
-    done();
-    return;
-  }
-  const canvas = loader.querySelector<HTMLCanvasElement>('canvas');
-  const ctx = canvas?.getContext('2d');
-  const logo = loader.querySelector<HTMLImageElement>('[data-opening-logo]');
-  const light = loader.querySelector('[data-opening-light]');
-  const sweep = loader.querySelector('[data-opening-sweep]');
-  const page = document.querySelector<HTMLElement>('[data-page]');
-  const state = { gather: 0, glow: 0 };
-  const points = Array.from({ length: window.innerWidth < 700 ? 75 : 175 }, () => ({
-    x: Math.random(),
-    y: Math.random(),
-    size: Math.random() * 1.8 + 0.3,
-    dx: Math.random() - 0.5,
-    dy: Math.random() - 0.5,
-  }));
-  let artworkBounds: DOMRect | undefined;
-  const targets: { x: number; y: number }[] = [];
-
-  function sampleArtwork() {
-    if (!logo || !logo.naturalWidth || !loader?.isConnected) return;
-    const sample = document.createElement('canvas');
-    sample.width = 160;
-    sample.height = 83;
-    const pixels = sample.getContext('2d', { willReadFrequently: true });
-    if (!pixels) return;
-    pixels.drawImage(logo, 0, 0, sample.width, sample.height);
-    const marks = pixels.getImageData(0, 0, sample.width, sample.height).data;
-    for (let y = 0; y < sample.height; y += 2) {
-      for (let x = 0; x < sample.width; x += 2) {
-        if (marks[(y * sample.width + x) * 4] > 170) targets.push({ x: x / sample.width, y: y / sample.height });
-      }
-    }
-    artworkBounds = logo.getBoundingClientRect();
-  }
-  if (logo?.complete) sampleArtwork();
-  else logo?.addEventListener('load', sampleArtwork, { once: true });
-
-  function render() {
-    if (!ctx || !canvas || document.hidden) return;
-    const w = canvas.clientWidth;
-    const h = canvas.clientHeight;
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-      artworkBounds = logo?.getBoundingClientRect();
-    }
-    ctx.clearRect(0, 0, w, h);
-    const level = Math.min(1, audioLevel() * 15);
-    ctx.fillStyle = '#f5f5f5';
-    for (const [index, p] of points.entries()) {
-      const target = targets[Math.floor((index * targets.length) / points.length)];
-      const goalX =
-        target && artworkBounds ? artworkBounds.left + target.x * artworkBounds.width : w / 2 + p.dx * w * 0.33;
-      const goalY =
-        target && artworkBounds ? artworkBounds.top + target.y * artworkBounds.height : h / 2 + p.dy * h * 0.11;
-      ctx.globalAlpha = state.glow * (0.18 + level + p.y * 0.45);
-      const x = p.x * w * (1 - state.gather) + goalX * state.gather;
-      const y = p.y * h * (1 - state.gather) + goalY * state.gather;
-      ctx.fillRect(x, y, p.size, p.size);
-    }
-  }
-
-  getLenis()?.stop();
-  if (page) page.inert = true;
-  const controls = Array.from(document.querySelectorAll<HTMLElement>('.masthead, .final-trace'));
-  controls.forEach((element) => {
-    element.inert = true;
-  });
-  let finished = false;
-  const timeline = gsap.timeline({ onComplete: finish });
-  const timer = window.setTimeout(finish, (duration + 0.65) * 1000);
-  function finish() {
-    if (finished) return;
-    finished = true;
+  const loader = $('[data-loader]');
+  let completed = false;
+  let timer = 0;
+  let sequence: gsap.core.Timeline | undefined;
+  const finish = () => {
+    if (completed) return;
+    completed = true;
     clearTimeout(timer);
-    timeline.kill();
-    gsap.ticker.remove(render);
-    if (page) page.inert = false;
-    controls.forEach((element) => {
-      element.inert = false;
-    });
+    sequence?.kill();
+    document
+      .querySelectorAll('[data-page][inert], [data-nav][inert], .final-trace[inert]')
+      .forEach((el) => el.removeAttribute('inert'));
     root.classList.remove('is-loading');
     loader?.remove();
     getLenis()?.start();
+    ScrollTrigger.refresh();
     done();
+  };
+  if (!loader) {
+    finish();
+    return;
   }
-  gsap.ticker.add(render);
-  timeline
-    .fromTo(light, { xPercent: -14, opacity: 0 }, { xPercent: 12, opacity: 0.43, duration: 2.4 }, 0.22)
-    .to(state, { glow: 0.65, duration: 1.25 }, 0.52)
-    .to(state, { gather: 1, duration: 1.65, ease: 'power3.inOut' }, 1.08)
-    .call(() => sound('formation'), [], 1.78)
-    .fromTo(
-      logo,
-      { opacity: 0, clipPath: 'inset(0 100% 32% 0)' },
-      { opacity: 1, clipPath: 'inset(0 0 32% 0)', duration: 0.93, ease: 'power3.inOut' },
-      1.8,
-    )
-    .fromTo(
-      sweep,
-      { xPercent: -68, opacity: 0 },
-      { xPercent: 72, opacity: 0.42, duration: 1.18, ease: 'power2.inOut' },
-      2.05,
-    )
-    .to(state, { glow: 0, duration: 0.78 }, 2.55)
-    .call(() => sound('signature'), [], 2.95)
-    .to(logo, { clipPath: 'inset(0 0 0 0)', duration: 0.56, ease: 'power3.out' }, 2.95)
-    .to(sweep, { opacity: 0, duration: 0.22 }, 3.08)
-    .call(() => sound('arrive'), [], duration - 0.8)
-    .to(loader, { clipPath: 'inset(0 0 100% 0)', duration: 0.86, ease: 'power4.inOut' }, duration - 0.86);
+
+  const veil = $('[data-loader-veil]', loader);
+  const content = $('[data-loader-content]', loader);
+  const modules = $$('[data-loader-module]', loader);
+  const ring = $('[data-loader-ring]', loader);
+  const arc = $('[data-loader-arc]', loader);
+  const hand = $('[data-loader-hand]', loader);
+  const lens = $('[data-loader-lens]', loader);
+  const frames = $$('[data-loader-frame]', loader);
+  const readout = $('[data-loader-readout]', loader);
+  const percent = $<Flow>('[data-number-flow]', readout ?? loader);
+  const page = $('[data-page]');
+
+  getLenis()?.stop();
+  window.scrollTo(0, 0);
+
+  const iris = { r: 0 };
+  const setIris = () => {
+    if (!veil) return;
+    const mask = `radial-gradient(circle at 50% 50%, transparent ${iris.r}px, #000 ${iris.r + 1.5}px)`;
+    veil.style.maskImage = mask;
+    veil.style.setProperty('-webkit-mask-image', mask);
+  };
+
+  document.querySelectorAll('[data-page], [data-nav], .final-trace').forEach((el) => el.setAttribute('inert', ''));
+  timer = window.setTimeout(finish, (duration + 0.7) * 1000);
   window.addEventListener('pagehide', finish, { once: true });
+  const tl = gsap.timeline({ onComplete: finish });
+  sequence = tl;
+
+  tl.fromTo(
+    ring,
+    { scale: 0.7, opacity: 0, rotation: -40 },
+    { scale: 1, opacity: 1, rotation: 0, duration: 1.4, ease: 'expo.out' },
+    0,
+  )
+    .fromTo(lens, { scale: 0.4 }, { scale: 1, duration: 1.2, ease: 'expo.out' }, 0.1)
+    .to(readout, { opacity: 1, duration: 0.6 }, 0.3);
+
+  frames.forEach((frame, i) => {
+    const at = 0.35 + i * 0.3;
+    tl.fromTo(frame, { opacity: 0, scale: 1.25 }, { opacity: 1, scale: 1, duration: 0.5, ease: 'power3.out' }, at);
+    if (i > 0) tl.set(frames[i - 1], { opacity: 0 }, at + 0.18);
+  });
+
+  steps.forEach((value, i) => {
+    const at = 0.4 + i * STEP;
+    tl.call(
+      () => {
+        if (percent) setFlow(percent, value);
+      },
+      [],
+      at,
+    )
+      .to(arc, { attr: { 'stroke-dashoffset': 1 - value / 100 }, duration: STEP + 0.1, ease: 'power2.out' }, at)
+      .to(hand, { rotation: value * 3.6, duration: STEP + 0.1, ease: 'power2.out' }, at);
+  });
+
+  modules.forEach((module, i) => {
+    const at = 0.45 + i * 0.5;
+    const flow = $<Flow>('[data-number-flow]', module);
+    tl.fromTo(module, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out' }, at).call(
+      () => {
+        if (flow) setFlow(flow, Number(module.dataset.count));
+      },
+      [],
+      at + 0.2,
+    );
+  });
+
+  const end = 0.4 + (steps.length - 1) * STEP;
+  tl.call(
+    () => {
+      sound('formation');
+    },
+    [],
+    end + 0.1,
+  )
+    .fromTo(
+      '[data-loader-dot]',
+      { scale: 1 },
+      { scale: 1.8, duration: 0.25, yoyo: true, repeat: 1, ease: 'power2.out' },
+      end + 0.1,
+    )
+    .add('open', end + 0.65)
+    .call(
+      () => {
+        iris.r = lens ? lens.getBoundingClientRect().width / 2 : 0;
+        setIris();
+      },
+      [],
+      'open',
+    )
+    .to(frames, { opacity: 0, duration: 0.3, ease: 'power2.out' }, 'open')
+    .to(lens, { opacity: 0, duration: 0.3 }, 'open')
+    .to(
+      iris,
+      {
+        r: () => Math.hypot(window.innerWidth, window.innerHeight) / 2 + 40,
+        duration: 1.5,
+        ease: 'expo.inOut',
+        onUpdate: setIris,
+      },
+      'open+=0.15',
+    )
+    .to(modules, { opacity: 0, y: -12, duration: 0.5, ease: 'power2.in', stagger: 0.04 }, 'open+=0.1')
+    .to(readout, { opacity: 0, y: 16, duration: 0.5, ease: 'power3.in' }, 'open+=0.1');
+
+  const mark = $('[data-nav] [data-logo-mark]');
+  const track = $('[data-loader-track]', loader);
+  const dot = $('[data-loader-dot]', loader);
+  if (ring && mark && arc) {
+    const flight = () => {
+      const from = ring.getBoundingClientRect();
+      const to = mark.getBoundingClientRect();
+      const scale = (to.width * (25 / 32)) / (from.width * 0.96);
+      return {
+        x: to.left + to.width / 2 - (from.left + from.width / 2),
+        y: to.top + to.height / 2 - (from.top + from.height / 2),
+        scale,
+        stroke: (to.width * (2 / 32)) / ((from.width * scale) / 100),
+        dot: (to.width * (7 / 32)) / ((dot?.offsetWidth || 14) * scale),
+      };
+    };
+    let path = flight();
+    tl.call(
+      () => {
+        path = flight();
+        root.dataset.ringHandoff = '';
+      },
+      [],
+      'open+=0.2',
+    )
+      .to(ring, { x: () => path.x, duration: 1.3, ease: 'power3.inOut' }, 'open+=0.25')
+      .to(ring, { y: () => path.y, duration: 1.3, ease: 'expo.inOut' }, 'open+=0.25')
+      .to(ring, { scale: () => path.scale, rotation: 0, duration: 1.3, ease: 'expo.inOut' }, 'open+=0.25')
+      .to(arc, { attr: { 'stroke-width': () => path.stroke }, duration: 1.3, ease: 'expo.inOut' }, 'open+=0.25')
+      .to(track, { opacity: 0, duration: 0.4 }, 'open+=0.25')
+      .to(hand, { rotation: 360, duration: 1.3, ease: 'expo.inOut' }, 'open+=0.25')
+      .to(
+        dot,
+        { scale: () => path.dot, boxShadow: '0 0 0 transparent', duration: 1.3, ease: 'expo.inOut' },
+        'open+=0.25',
+      )
+      .call(
+        () => {
+          mark.style.opacity = '1';
+          gsap.set(ring, { opacity: 0 });
+          gsap.fromTo(
+            mark,
+            { scale: 1.25 },
+            { scale: 1, duration: 0.6, ease: 'back.out(3)', transformOrigin: '50% 50%' },
+          );
+        },
+        [],
+        'open+=1.55',
+      )
+      .set(content, { opacity: 0 }, 'open+=1.6');
+  } else {
+    tl.to(ring, { opacity: 0, scale: 1.25, duration: 0.9, ease: 'power3.in' }, 'open+=0.15').set(
+      content,
+      { opacity: 0 },
+      'open+=1.1',
+    );
+  }
+
+  if (page) {
+    tl.fromTo(
+      page,
+      { scale: 1.12, transformOrigin: '50% 50vh' },
+      { scale: 1, duration: 1.9, ease: 'expo.out', clearProps: 'transform,transformOrigin' },
+      'open+=0.2',
+    );
+  }
+
+  tl.call(() => sound('arrive'), [], 'open+=0.3');
+  tl.duration(duration);
 }

@@ -1,0 +1,67 @@
+---
+import { Image } from 'astro:assets';
+import NumberFlow from '@/components/shared/ui/number-flow.astro';
+import { chapters, copy, editorial } from '@/data/legacy';
+import type { Language } from '@/data/site';
+
+const { lang } = Astro.props as { lang: Language };
+const t = copy[lang];
+const lines = [t.headings.about];
+const intro = t.about[0];
+const image = editorial.about ?? editorial.house;
+const facts = [
+  { label: t.nav.campaign, value: chapters.filter((chapter) => chapter.images.length).length },
+  { label: t.nav.archive, value: chapters.reduce((total, chapter) => total + chapter.images.length, 0) },
+];
+---
+
+<section class="shell pt-36 pb-20 md:pt-44 md:pb-28" aria-labelledby="about-title">
+  <div class="grid grid-cols-1 gap-12 lg:grid-cols-12">
+    <div class="lg:col-span-8">
+      <h1
+        id="about-title"
+        class="font-display text-[clamp(3rem,8vw,10rem)] leading-[0.9] font-extrabold tracking-[-0.05em] text-bone">
+        {lines.map((line, i) => (
+          <span class="block overflow-hidden pb-[0.06em]" data-hero-line>
+            <span class={i === 0 ? 'block text-signal' : 'block'}>{line}</span>
+          </span>
+        ))}
+      </h1>
+      <p class="mt-10 max-w-[46ch] text-lead text-mute md:mt-14" data-intro>
+        {intro}
+      </p>
+    </div>
+    {image && (
+      <div class="aspect-[4/5] overflow-hidden lg:col-span-4 lg:mt-24" data-reveal-media>
+        <Image
+          src={image}
+          alt=""
+          widths={[480, 800, 1200]}
+          sizes="(min-width: 1024px) 33vw, 100vw"
+          data-parallax="0.2"
+          priority
+          class="size-full object-cover"
+        />
+      </div>
+    )}
+  </div>
+  <dl class="mt-20 grid grid-cols-1 gap-8 border-t border-line pt-8 sm:grid-cols-3 md:mt-28">
+    {facts.map((fact) => (
+      <div data-reveal>
+        <dt class="text-sm text-mute">{fact.label}</dt>
+        <dd class="mt-2 font-display text-title font-bold text-bone">
+          <NumberFlow value={fact.value} duration={2} />
+        </dd>
+      </div>
+    ))}
+    <div data-reveal>
+      <dt class="text-sm text-mute">{t.contact[3]}</dt>
+      <dd class="mt-2 font-display text-title font-bold text-bone">{t.location}</dd>
+    </div>
+  </dl>
+  <div class="prose-kairo mt-16" data-reveal>
+    {t.about.slice(1).map((text) => (
+      <p>{text}</p>
+    ))}
+  </div>
+</section>

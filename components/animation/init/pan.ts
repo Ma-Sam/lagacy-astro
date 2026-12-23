@@ -9,9 +9,11 @@ export default function init() {
     if (!track) return;
 
     gsap.matchMedia().add('(min-width: 1024px)', () => {
-      const distance = () => track.scrollWidth - window.innerWidth;
+      const distance = () => Math.max(0, track.scrollWidth - window.innerWidth);
+      if (!distance()) return;
+      const rtl = getComputedStyle(track).direction === 'rtl';
       const pan = gsap.to(track, {
-        x: () => -distance(),
+        x: () => (rtl ? 1 : -1) * distance(),
         ease: 'none',
         scrollTrigger: {
           trigger: section,
@@ -42,8 +44,8 @@ export default function init() {
             scrollTrigger: {
               trigger: image.parentElement,
               containerAnimation: pan,
-              start: 'left right',
-              end: 'right left',
+              start: rtl ? 'right left' : 'left right',
+              end: rtl ? 'left right' : 'right left',
               scrub: true,
             },
           },

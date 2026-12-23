@@ -1,0 +1,160 @@
+---
+import { Image } from 'astro:assets';
+import NumberFlow from '@/components/shared/ui/number-flow.astro';
+import { cn } from '@/utils/cn';
+import { chapters, copy, editorial } from '@/data/legacy';
+import type { Language } from '@/data/site';
+
+const slots = [
+  { left: 6, top: 14, w: 11 },
+  { left: 20, top: 6, w: 9 },
+  { left: 31, top: 17, w: 12 },
+  { left: 61, top: 7, w: 10 },
+  { left: 74, top: 15, w: 12 },
+  { left: 88, top: 8, w: 9 },
+  { left: 3, top: 52, w: 10 },
+  { left: 16, top: 60, w: 12 },
+  { left: 30, top: 66, w: 9 },
+  { left: 62, top: 64, w: 11 },
+  { left: 75, top: 56, w: 9 },
+  { left: 87, top: 58, w: 11 },
+  { left: 47, top: 4, w: 8 },
+  { left: 48, top: 78, w: 8 },
+];
+
+const { lang } = Astro.props as { lang: Language };
+const t = copy[lang];
+const acts = [
+  ...chapters.map((chapter) => ({
+    count: chapter.images.length,
+    unit: t.nav.campaign,
+    title: t.chapters[chapter.id],
+    body: '',
+    tab: t.chapters[chapter.id],
+  })),
+  {
+    count: chapters.flatMap((chapter) => chapter.images).length,
+    unit: t.nav.archive,
+    title: t.headings.campaign,
+    body: t.campaignDescription,
+    tab: t.nav.archive,
+  },
+];
+const title = [t.headings.campaign];
+const heroImage = editorial.hero;
+const tiles = chapters
+  .flatMap((chapter) => chapter.images)
+  .map((src, i) => ({ src, ...slots[i % slots.length], mobile: i % 2 === 0 }));
+---
+
+{heroImage && (
+  <section
+    id="campaign-reveal"
+    class="relative h-[100dvh] overflow-hidden bg-ink"
+    data-campaign-reveal
+    data-acts={JSON.stringify(acts.map(({ count, unit }) => ({ count, unit })))}
+    aria-labelledby="campaign-reveal-title">
+    <h2
+      id="campaign-reveal-title"
+      class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center font-display text-[clamp(3.5rem,13vw,15rem)] leading-[0.86] font-extrabold tracking-[-0.055em] text-bone/[0.07]"
+      data-campaign-reveal-words>
+      {title.map((line) => (
+        <span>{line}</span>
+      ))}
+    </h2>
+
+    <div class="absolute inset-0" data-campaign-reveal-stage aria-hidden="true">
+      {tiles.map((tile) => (
+        <div
+          class={cn('absolute aspect-[4/5] min-w-[5.5rem] overflow-hidden bg-ink-3', !tile.mobile && 'hidden md:block')}
+          style={`left:${tile.left}%; top:${tile.top}%; width:${tile.w}vw`}
+          data-campaign-reveal-tile>
+          <Image
+            src={tile.src}
+            alt=""
+            widths={[240, 400]}
+            sizes="14vw"
+            class="absolute inset-0 size-full object-cover"
+          />
+        </div>
+      ))}
+      <div
+        class="absolute top-1/2 left-1/2 aspect-[4/5] w-[max(15vw,9rem)] -translate-x-1/2 -translate-y-1/2"
+        data-campaign-reveal-anchor></div>
+      <div class="absolute inset-0" data-campaign-reveal-hero>
+        <Image
+          src={heroImage}
+          alt=""
+          widths={[800, 1200, 1400]}
+          sizes="100vw"
+          class="absolute inset-0 size-full object-cover object-[center_33%]"
+          data-campaign-reveal-hero-image
+        />
+        <div
+          class="absolute inset-0 bg-gradient-to-t from-ink via-ink/30 to-ink/50 opacity-0"
+          data-campaign-reveal-shade></div>
+        <div class="absolute top-[42%] left-[56%] size-0 opacity-0" data-campaign-reveal-ping>
+          <span class="absolute -inset-10 rounded-full border border-signal chart-ping"></span>
+          <span class="absolute -inset-2 rounded-full bg-signal"></span>
+        </div>
+      </div>
+      <div class="pointer-events-none absolute border-2 border-signal opacity-0" data-campaign-reveal-frame></div>
+    </div>
+    <div
+      class="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-ink via-ink/85 to-transparent"
+      aria-hidden="true"></div>
+
+    <div class="shell pointer-events-none absolute inset-x-0 bottom-0 grid grid-cols-1 gap-8 pb-8 md:grid-cols-12 md:items-end md:pb-12">
+      <div class="md:col-span-7 lg:col-span-6">
+        <p class="flex items-baseline gap-3">
+          <NumberFlow
+            value={acts[0].count}
+            trigger="manual"
+            duration={0.8}
+            class="font-display text-[clamp(3rem,6vw,6rem)] leading-none font-extrabold tracking-[-0.045em] text-signal"
+          />
+          <span class="font-mono text-label text-bone uppercase" data-campaign-reveal-unit>
+            {acts[0].unit}
+          </span>
+        </p>
+        <div class="relative mt-5 grid">
+          <span
+            class="pointer-events-none absolute top-0 left-0 z-10 origin-left bg-signal"
+            style="transform: scaleX(0)"
+            aria-hidden="true"
+            data-campaign-reveal-wipe></span>
+          {acts.map((act, i) => (
+            <div class="[grid-area:1/1]" data-campaign-reveal-caption style={i === 0 ? undefined : 'opacity:0'}>
+              <h3
+                class="inline-block font-display text-[clamp(1.75rem,3vw,3rem)] leading-[1.05] font-bold tracking-[-0.03em] text-bone"
+                data-campaign-reveal-title>
+                {act.title}
+              </h3>
+              <p class="mt-3 max-w-[44ch] text-lead text-bone/75" data-campaign-reveal-body>
+                {act.body}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+      <ol
+        class="grid grid-cols-3 gap-3 md:col-span-5 md:col-start-8 lg:col-span-4 lg:col-start-9"
+        aria-label={t.nav.campaign}>
+        {acts.map((act, i) => (
+          <li class="flex flex-col gap-3" data-campaign-reveal-tab aria-current={i === 0 ? 'step' : undefined}>
+            <span class="font-mono text-label uppercase text-dim transition-colors duration-500 [[aria-current]_&]:text-bone">
+              {act.tab}
+            </span>
+            <span class="relative h-0.5 overflow-hidden bg-bone/15">
+              <span
+                class="absolute inset-0 origin-left bg-signal"
+                style="transform: scaleX(0)"
+                data-campaign-reveal-step
+              />
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+)}
