@@ -1,46 +1,42 @@
 import gsap from 'gsap';
-import { Flip } from 'gsap/Flip';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { SplitText } from 'gsap/SplitText';
 import { onIntro, releaseIntro } from '@/components/animation/intro';
-import { scrollToTarget } from '@/components/animation/lenis-instance';
-import playLoader from '@/components/animation/loader';
 import { playArrive } from '@/components/animation/page-transition';
 import initSmoothScroll from '@/components/animation/smooth-scroll';
+import initMagnetic from '@/components/animation/init/magnetic';
+import initTransition from '@/components/animation/init/transition';
+import { initAudio } from '@/components/animation/audio';
+import { initMenu } from '@/components/animation/editorial-menu';
+import { site } from '@/data/site';
 
-gsap.registerPlugin(ScrollTrigger, SplitText, Flip);
-
-const modules = import.meta.glob<{ default: () => void }>('./init/*.ts', { eager: true });
-
-initSmoothScroll();
-for (const module of Object.values(modules)) module.default();
-
+gsap.registerPlugin(ScrollTrigger);
 const root = document.documentElement;
-if (root.classList.contains('is-loading')) playLoader(releaseIntro);
+const loading = root.classList.contains('is-loading');
+initAudio(loading);
+initSmoothScroll();
+initMagnetic();
+initTransition();
+initMenu();
+if (document.querySelector('[data-gallery]')) void import('./gallery').then(({ initGallery }) => initGallery());
+if (root.classList.contains('js')) {
+  void import('./editorial-motion').then(({ initEditorialMotion }) => initEditorialMotion());
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches)
+    void import('./cursor').then(({ initCursor }) => initCursor());
+}
+if (loading)
+  void import('./loader')
+    .then(({ default: playLoader }) => {
+      if (root.classList.contains('is-loading')) playLoader(site.introDuration, releaseIntro);
+      else releaseIntro();
+    })
+    .catch(releaseIntro);
 else if (root.classList.contains('is-arriving')) playArrive(releaseIntro);
 else releaseIntro();
 
-const watchLayout = () => {
-  const page = document.querySelector('[data-page]');
-  if (!page) return;
-  let measured = document.documentElement.scrollHeight;
-  let timer = 0;
-  ScrollTrigger.addEventListener('refresh', () => {
-    measured = document.documentElement.scrollHeight;
-  });
-  new ResizeObserver(() => {
-    if (Math.abs(document.documentElement.scrollHeight - measured) < 2) return;
-    window.clearTimeout(timer);
-    timer = window.setTimeout(() => ScrollTrigger.refresh(), 180);
-  }).observe(page);
-  document.fonts?.ready.then(() => ScrollTrigger.refresh());
-};
-
 onIntro(() => {
-  ScrollTrigger.sort();
   ScrollTrigger.refresh();
-  watchLayout();
   if (!window.location.hash) return;
-  const target = document.querySelector<HTMLElement>(window.location.hash);
-  if (target) setTimeout(() => scrollToTarget(target), 200);
+  try {
+    document.getElementById(decodeURIComponent(window.location.hash.slice(1)))?.scrollIntoView();
+  } catch {}
 });

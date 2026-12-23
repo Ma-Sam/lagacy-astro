@@ -1,0 +1,97 @@
+---
+import { Image } from 'astro:assets';
+import Hero from '@/components/home/hero.astro';
+import Manifesto from '@/components/home/manifesto.astro';
+import Stories from '@/components/home/stories.astro';
+import Contact from '@/components/shared/contact.astro';
+import Viewer from '@/components/shared/layout/viewer.astro';
+import Layout from '@/layouts/layout.astro';
+import { chapters, copy, editorial, hasArchive } from '@/data/legacy';
+import { routePath, type Language, type Route } from '@/data/site';
+const { lang, page } = Astro.props as { lang: Language; page: Route };
+const t = copy[lang];
+const campaign = page === 'campaign';
+const archive = page === 'archive';
+const home = page === 'home';
+const about = page === 'about';
+const hasImages = chapters.some((chapter) => chapter.images.length);
+const houseImage = (about ? editorial.about : editorial.house) ?? editorial.hero;
+const archiveImage = chapters[1].images[0] ?? chapters[0].images[1];
+---
+
+<Layout {lang} {page}>
+  {home && (
+    <>
+      <Hero {lang} />
+      <Manifesto {lang} />
+    </>
+  )}
+  {(home || campaign || archive) && (
+    <>
+      <section class:list={['feature-heading frame', { 'inner-heading': !home }]}>
+        {home ? <h2 data-reveal>{t.headings.campaign}</h2> : <h1 data-reveal>{t.headings[page]}</h1>}
+        <div data-reveal>
+          <p>{archive ? t.archiveDescription : t.campaignDescription}</p>
+          {home ? (
+            <a class="editorial-link" href={routePath(lang, 'campaign')} data-label={t.nav.campaign} data-magnetic>
+              {t.campaignLink}
+              <span aria-hidden="true">↗</span>
+            </a>
+          ) : (
+            <nav class="chapter-index" aria-label={t.nav.campaign}>
+              {chapters
+                .filter(({ images }) => images.length)
+                .map((chapter) => (
+                  <a href={'#' + chapter.id} class="eyebrow" data-magnetic>
+                    <bdi>{chapter.number}</bdi> {t.chapters[chapter.id]} ↓
+                  </a>
+                ))}
+            </nav>
+          )}
+        </div>
+      </section>
+      {hasImages ? chapters.map((chapter) => <Stories {lang} {chapter} {archive} />) : <p class="frame">{t.missing}</p>}
+      {hasImages && <Viewer {lang} />}
+    </>
+  )}
+  {(home || about) && (
+    <section class:list={['house frame', { 'house-page': about }]}>
+      <div class="house-copy" data-reveal>
+        <p class="eyebrow">{t.house}</p>
+        {about ? <h1>{t.headings.about}</h1> : <h2>{t.headings.about}</h2>}
+        {(about ? t.about : t.about.slice(1, 2)).map((line) => (
+          <p>{line}</p>
+        ))}
+        {home && (
+          <a class="editorial-link" href={routePath(lang, 'about')} data-label={t.nav.about} data-magnetic>
+            {t.nav.about}
+            <span aria-hidden="true">↗</span>
+          </a>
+        )}
+      </div>
+      {houseImage && (
+        <figure data-media-reveal>
+          <Image
+            src={houseImage}
+            alt={'LEGACY — ' + t.house}
+            widths={[450, 768, 1200]}
+            sizes="(max-width: 700px) 90vw, 54vw"
+            loading={about ? 'eager' : 'lazy'}
+          />
+        </figure>
+      )}
+    </section>
+  )}
+  {home && hasArchive && archiveImage && (
+    <section class="archive-tease">
+      <a href={routePath(lang, 'archive')} data-label={t.nav.archive} data-cursor={t.explore}>
+        <Image src={archiveImage} alt="" widths={[640, 1000, 1440, 1920]} sizes="100vw" />
+        <div class="frame">
+          <h2 data-reveal>{t.headings.archive}</h2>
+          <span aria-hidden="true">↗</span>
+        </div>
+      </a>
+    </section>
+  )}
+  {(home || about || page === 'contact') && <Contact {lang} standalone={page === 'contact'} />}
+</Layout>

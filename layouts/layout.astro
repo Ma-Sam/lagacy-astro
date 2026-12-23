@@ -1,124 +1,107 @@
 ---
 import '@/styles/global.css';
-import { Font } from 'astro:assets';
 import Footer from '@/components/shared/layout/footer.astro';
 import Loader from '@/components/shared/layout/loader.astro';
 import Menu from '@/components/shared/layout/menu.astro';
 import Navbar from '@/components/shared/layout/navbar.astro';
 import Transition from '@/components/shared/layout/transition.astro';
 import ViewChip from '@/components/shared/layout/view-chip.astro';
-import { DEFAULT_DESCRIPTION, DEFAULT_TITLE, SITE_NAME } from '@/utils/generate-meta-data';
+import { copy } from '@/data/legacy';
+import { asset, languages, routePath, site, type Language, type Route } from '@/data/site';
 
-interface Props {
-  title?: string;
-  description?: string;
-  image?: string;
-  preloader?: boolean;
-}
-
-const { title = DEFAULT_TITLE, description = DEFAULT_DESCRIPTION, image, preloader = false } = Astro.props;
-const canonical = new URL(Astro.url.pathname, Astro.site);
-const ogImage = new URL(image ?? '/images/og-image.jpg', Astro.site);
+const {
+  lang = 'en',
+  page = 'home',
+  missing = false,
+} = Astro.props as { lang?: Language; page?: Route; missing?: boolean };
+const t = copy[lang];
+const canonical = new URL(routePath(lang, page), Astro.site);
+const preview = new URL(asset(site.preview), Astro.site);
+const title = (missing ? t.notFound : page === 'home' ? site.signature : t.nav[page]) + ' — ' + site.name;
+const organization = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: site.name,
+  url: new URL(routePath('en', 'home'), Astro.site),
+  logo: new URL(asset(site.logo), Astro.site),
+  description: t.seo.home,
+  email: site.email,
+  sameAs: [site.instagram],
+  address: { '@type': 'PostalAddress', addressLocality: 'Homs', addressCountry: 'SY' },
+});
 ---
 
 <!doctype html>
-<html lang="en" data-preloader={preloader ? '' : undefined}>
+<html lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#080808" />
     <title>{title}</title>
-    <meta name="description" content={description} />
-    <meta name="theme-color" content="#0a0a0a" />
-    <link rel="canonical" href={canonical} />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="description" content={t.seo[page]} />
+    {missing ? (
+      <meta name="robots" content="noindex" />
+    ) : (
+      <Fragment>
+        <link rel="canonical" href={canonical} />
+        {languages.map((locale) => (
+          <link rel="alternate" hreflang={locale} href={new URL(routePath(locale, page), Astro.site)} />
+        ))}
+        <link rel="alternate" hreflang="x-default" href={new URL(routePath('en', page), Astro.site)} />
+      </Fragment>
+    )}
+    <link rel="icon" href={asset('images/brand/favicon.png')} type="image/png" />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content={SITE_NAME} />
-    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:image" content={ogImage} />
+    <meta property="og:description" content={t.seo[page]} />
+    <meta property="og:locale" content={lang === 'ar' ? 'ar_SY' : 'en_US'} />
+    <meta property="og:locale:alternate" content={lang === 'ar' ? 'en_US' : 'ar_SY'} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={preview} />
+    <meta property="og:image:alt" content="LEGACY — TRACE REMAINS" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
-    <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content={ogImage} />
-    <meta name="generator" content={Astro.generator} />
-    <Font cssVariable="--font-display-face" preload />
-    <Font cssVariable="--font-body-face" preload />
-    <Font cssVariable="--font-mono-face" />
-    <script is:inline>
-      (function () {
-        var root = document.documentElement;
-        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        root.classList.add('js');
+    <meta name="twitter:description" content={t.seo[page]} />
+    <meta name="twitter:image" content={preview} />
+    <script type="application/ld+json" set:html={organization} />
+    {!missing && <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        let arrives = false;
         try {
-          if (sessionStorage.getItem('kairo:transition')) root.classList.add('is-arriving');
-          else if (root.hasAttribute('data-preloader')) root.classList.add('is-loading');
-        } catch (e) {}
+          const key = 'legacy:transition';
+          const pending = JSON.parse(sessionStorage.getItem(key) || 'null');
+          arrives = pending?.path === location.pathname && Date.now() - pending.at < 8000;
+          if (!arrives) sessionStorage.removeItem(key);
+        } catch {}
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        root.classList.add('js', arrives ? 'is-arriving' : 'is-loading');
+        setTimeout(() => {
+          if (!root.classList.contains('is-loading') && !root.classList.contains('is-arriving')) return;
+          root.classList.remove('is-loading', 'is-arriving');
+          document
+            .querySelectorAll('.masthead[inert], [data-page][inert], .final-trace[inert]')
+            .forEach((element) => element.removeAttribute('inert'));
+        }, 6200);
       })();
-    </script>
-    <style is:inline>
-      html.is-loading [data-loader] {
-        display: block;
-      }
-      html.is-loading [data-nav] [data-logo-mark] {
-        opacity: 0;
-      }
-      html.is-arriving [data-transition] {
-        visibility: visible;
-      }
-      [data-transition-col] {
-        transform: translateY(101%);
-      }
-      html.is-arriving [data-transition-col] {
-        transform: none;
-      }
-      .js [data-intro] {
-        opacity: 0;
-      }
-      .js [data-hero-line] > * {
-        transform: translateY(110%);
-      }
-      .js [data-split],
-      .js [data-words] {
-        visibility: hidden;
-      }
-      .js [data-reveal] {
-        opacity: 0;
-        transform: translateY(2.5rem);
-      }
-      .js [data-reveal-media] {
-        clip-path: inset(100% 0 0 0);
-      }
-      .js [data-nav-item] {
-        opacity: 0;
-      }
-      .js [data-product-tile] {
-        opacity: 0;
-      }
-      .js [data-product-hero] {
-        opacity: 0;
-      }
-    </style>
+    </script>}
   </head>
-  <body>
-    <a
-      href="#main"
-      class="fixed top-3 left-3 z-[110] -translate-y-24 rounded-full bg-bone px-4 py-2 text-sm text-ink focus:translate-y-0">
-      Skip to content
+  <body id="top">
+    <a href="#main" class="skip-link" data-no-transition>
+      {t.skip}
     </a>
-    {preloader && <Loader />}
+    {!missing && <Loader />}
     <Transition />
-    <Navbar />
-    <Menu />
+    <Navbar {lang} {page} />
+    <Menu {lang} {page} />
     <ViewChip />
-    <div class="relative z-10 bg-ink" data-page>
-      <main id="main">
-        <slot />
-      </main>
-    </div>
-    <Footer />
+    <main id="main" data-page tabindex="-1">
+      <slot />
+    </main>
+    <Footer {lang} {page} />
     <script>
       import '@/components/animation/main';
     </script>

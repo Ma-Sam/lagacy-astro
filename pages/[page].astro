@@ -1,0 +1,13 @@
+---
+import BrandPage from '@/components/shared/brand-page.astro';
+import { hasArchive } from '@/data/legacy';
+import { routes, type Route } from '@/data/site';
+export function getStaticPaths() {
+  return routes
+    .filter((page) => page !== 'home' && (page !== 'archive' || hasArchive))
+    .map((page) => ({ params: { page }, props: { page } }));
+}
+const { page } = Astro.props as { page: Route };
+---
+
+<BrandPage lang="en" {page} />

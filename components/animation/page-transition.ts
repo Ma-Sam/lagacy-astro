@@ -2,10 +2,12 @@ import gsap from 'gsap';
 import { getLenis } from '@/components/animation/lenis-instance';
 import { $, $$, motionEnabled } from '@/utils/dom';
 
-const KEY = 'kairo:transition';
+const KEY = 'legacy:transition';
 let busy = false;
 
 interface Pending {
+  path: string;
+  at: number;
   label: string;
   fromRight: boolean;
 }
@@ -37,7 +39,7 @@ export const leavePage = (url: URL, label: string, fromRight: boolean) => {
   gsap
     .timeline({
       onComplete: () => {
-        const pending: Pending = { label, fromRight };
+        const pending: Pending = { label, fromRight, path: url.pathname, at: Date.now() };
         try {
           sessionStorage.setItem(KEY, JSON.stringify(pending));
         } catch {}

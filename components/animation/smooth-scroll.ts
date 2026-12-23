@@ -10,6 +10,12 @@ export default function initSmoothScroll() {
   setLenis(lenis);
   lenis.on('scroll', ScrollTrigger.update);
   ScrollTrigger.config({ ignoreMobileResize: true });
-  gsap.ticker.add((time) => lenis.raf(time * 1000), false, true);
+  const tick = (time: number) => lenis.raf(time * 1000);
+  gsap.ticker.add(tick, false, true);
+  window.addEventListener('pagehide', (event) => {
+    if (event.persisted) return;
+    gsap.ticker.remove(tick);
+    lenis.destroy();
+  });
   gsap.ticker.lagSmoothing(0);
 }

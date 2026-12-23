@@ -1,0 +1,36 @@
+---
+import { copy } from '@/data/legacy';
+import { site, type Language } from '@/data/site';
+const { lang, standalone = false } = Astro.props as { lang: Language; standalone?: boolean };
+const t = copy[lang];
+const Heading = standalone ? 'h1' : 'h2';
+const channels = [
+  { href: site.instagram, value: '@legacy.sy' },
+  { href: site.whatsapp, value: '+963994141235' },
+  { href: 'mailto:' + site.email, value: site.email },
+];
+---
+
+<section class:list={['contact frame', { 'contact-page': standalone }]} id="contact">
+  <div data-reveal>
+    <p class="eyebrow">{t.nav.contact}</p>
+    <Heading>{t.headings.contact}</Heading>
+  </div>
+  <dl>
+    {channels.map(({ href, value }, i) => (
+      <div>
+        <dt>{t.contact[i]}</dt>
+        <dd>
+          <a {href} data-magnetic>
+            <bdi>{value}</bdi>
+            <span aria-hidden="true">↗</span>
+          </a>
+        </dd>
+      </div>
+    ))}
+    <div>
+      <dt>{t.contact[3]}</dt>
+      <dd>{t.location}</dd>
+    </div>
+  </dl>
+</section>

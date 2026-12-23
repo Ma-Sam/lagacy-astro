@@ -3,20 +3,17 @@
   "type": "module",
   "version": "1.0.0",
   "private": true,
-  "description": "Kairo: a cinematic, motion-heavy SaaS marketing theme built with Astro, Tailwind CSS 4 and GSAP.",
+  "description": "LEGACY ? TRACE REMAINS. A bilingual fashion editorial built with Astro.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Pixels71/kairo-astro.git"
+    "url": "https://github.com/Ma-Sam/lagacy-astro"
   },
   "keywords": [
     "astro",
-    "astro-theme",
-    "template",
-    "saas",
-    "landing-page",
-    "gsap",
-    "tailwindcss"
+    "fashion",
+    "editorial",
+    "gsap"
   ],
   "engines": {
     "node": ">=22.12.0"
